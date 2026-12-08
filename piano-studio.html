@@ -314,6 +314,40 @@ button{background:var(--bg)}
 html.dark .card,html.dark .step,html.dark .item{border:1.5px solid var(--line)}
 #staff{background:#FAF9F5}
 .logo{background:var(--ink);color:var(--bg)}
+
+/* memory map */
+.mfil{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mchk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-weight:800;cursor:pointer;user-select:none}
+.mchk input{margin:0}
+.mchk.off{opacity:.45}
+.mchk .ic{font-size:20px;line-height:1}
+.mwrap{overflow-x:auto;background:#FAF9F5;border:1px solid var(--line);border-radius:14px;margin-top:8px}
+.mwrap svg{display:block;width:100%;min-width:640px;height:auto}
+.mpi{cursor:pointer}
+.mpl{font:800 11px Nunito,system-ui,sans-serif;fill:#5C5850}
+
+/* daily practice (8 Dec) */
+.today{background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:12px 14px;margin:0 0 14px;box-shadow:var(--shadow)}
+.tdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.tdh b{font-size:20px;font-weight:1000}
+.tdh span{color:var(--mut);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.tdlen{display:flex;margin-bottom:6px}.tdlen button{flex:1}
+.tdrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.tdrow .num{width:30px;text-align:center;font-size:16px}.tdrow.done .num,.tdrow.done .tx b{color:var(--ok)}
+.tdrow .tx{flex:1;min-width:0}.tdrow .tx b{display:block}.tdrow .tx small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdrow .r{font-size:13px;color:var(--mut);white-space:nowrap}.tdrow button{padding:6px 14px;min-width:70px}
+.item.next{border:2px solid var(--acc)}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}.calnav b{font-size:17px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.calg .h{text-align:center;font-size:12px;color:var(--mut)}
+.calg button{aspect-ratio:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;border-radius:10px;background:var(--card)}
+.calg button small{font-size:10px;opacity:.85}
+.c1{background:#D5ECDD!important;color:#141413!important}.c2{background:#8FD0A6!important;color:#141413!important}.c3{background:#2F9E5A!important;color:#fff!important}
+.calg .td{outline:3px solid var(--acc);outline-offset:-3px}.calg .sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.lg{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;background:var(--card)}
+.goal{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0}.goal i{display:block;height:100%;background:var(--ok)}
+#prT{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;color:var(--acc);margin-left:8px;white-space:nowrap}#prT.ok{color:var(--ok)}
+.prtoast{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;box-shadow:0 4px 18px #0004;max-width:90vw;text-align:center}
+.box input[type=text],.box input[type=url],.box input[type=email]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box;margin-top:4px}
+.bch{width:100%;max-width:420px;height:auto;display:block;margin:4px auto}
 </style>
 </head>
 <body>
@@ -351,6 +385,7 @@ html.dark .card,html.dark .step,html.dark .item{border:1.5px solid var(--line)}
 <div class="ov" id="ovScroll"><div class="box" id="scrollBox"></div></div>
 <div class="ov" id="ovMet"><div class="box" id="metBox"></div></div>
 <div class="ov" id="ovMenu"><div class="box menu" id="menuBox"></div></div>
+<div class="ov" id="ovMap"><div class="box" id="mapBox" style="max-width:960px"></div></div>
 <div class="ov" id="ovSum"><div class="box" id="sumBox"></div></div>
 
 <script>
@@ -818,6 +853,42 @@ function wDraw(){const d=L[G.lv],q=G.q,notes=[],gv=effV(d.view)==='grand',fix=d.
   if(G.phase==='answer')notes.push({n:q.n,x:400,dur:'w',color:'#2F9E5A',label:q.label,labCol:'#2F9E5A',...fix});
   $('staff').innerHTML=svgStaff({view:d.view,notes,extra:`<text class="wt" x="585" y="${gv?40:84}" text-anchor="end">${q.label}</text>`})}
 
+// ---------- memory map ----------
+const MAPI={A:'🫏',B:'💩',C:'•',D:'🥊',E:'🥚',F:'🖕',G:'🌐'};
+const MAPW={A:'donkey (ass)',B:'bull shit',C:'dot',D:'boxing gloves',E:'egg',F:'middle finger',G:'globe'};
+if(!S.map)S.map={let:'ABCDEFG',tr:1,bs:1,kb:1,nm:1};
+function mapIc(L,x,y,m,sz,lab){
+  const ic=L==='C'?`<circle cx="${x}" cy="${y}" r="${sz/4}" fill="#141413"/>`:`<text x="${x}" y="${y+sz*.36}" font-size="${sz}" text-anchor="middle">${MAPI[L]}</text>`;
+  return `<g class="mpi" data-m="${m}"><circle cx="${x}" cy="${y}" r="${sz*.7}" fill="transparent"/>${ic}${S.map.nm?`<text class="mpl" x="${x}" y="${lab}" text-anchor="middle">${nameM(m)}</text>`:''}</g>`}
+function mapStaff(){
+  const W=900,T=tops('grand'),on=L=>S.map.let.includes(L);let ex='';
+  const col=st=>120+(st-17)*33;
+  for(const [c,lo,hi,show] of [['bass',17,28,S.map.bs],['treble',28,39,S.map.tr]]){if(!show)continue;
+    for(let st=lo;st<=hi;st++){const L=LET[st%7],o=Math.floor(st/7),m=midiOf({L,o,a:0}),x=col(st),y=yOf(st,c,T);
+      if((c==='treble'&&st===28)||(c==='bass'&&st===28))ex+=`<line class="sl" x1="${x-16}" x2="${x+16}" y1="${y}" y2="${y}"/>`;
+      if(!on(L))continue;
+      const below=c==='treble'?(st>=34):(st>=23);
+      ex+=(L==='C'?'':`<circle cx="${x-15}" cy="${y}" r="5" fill="#B8593B"/>`)+mapIc(L,x,y,m,22,below?y+26:y-17)}}
+  return gsvg({view:'grand',notes:[],extra:ex,W})}
+function mapKeys(){
+  const lo=48,hi=72,ws=nats(lo,hi),KW=60,W=ws.length*KW,H=210;let w='',b='';
+  ws.forEach((n,i)=>{const x=i*KW,m=midiOf(n);w+=`<rect x="${x+1}" y="1" width="${KW-2}" height="${H-2}" rx="6" fill="#fff" stroke="#bdb8ad"/>`;
+    if(m===60)w+=`<rect x="${x+12}" y="1" width="${KW-24}" height="6" rx="2" fill="#B8593B"/>`;
+    if(S.map.let.includes(n.L))w+=mapIc(n.L,x+KW/2,H-62,m,30,H-14);
+    else if(S.map.nm)w+=`<text class="mpl" x="${x+KW/2}" y="${H-14}" text-anchor="middle">${nameN(n)}</text>`;});
+  ws.forEach((n,i)=>{if(i<ws.length-1&&!['E','B'].includes(n.L)){const x=(i+1)*KW-KW*.3,m=midiOf(n)+1;b+=`<rect class="mpi" data-m="${m}" x="${x}" y="1" width="${KW*.6}" height="${H*.6}" rx="4" fill="#141413"/>`}});
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${w}${b}</svg>`}
+function mapRender(){const M=S.map,ch=(id,t,on)=>`<label class="mchk${on?'':' off'}"><input type="checkbox" data-mp="${id}" ${on?'checked':''}>${t}</label>`;
+  $('mapBox').innerHTML=`<h2>🗺 Memory map</h2><p class="small">Same icon = same note, on the staff and on the keys. Tap an icon to hear it.</p>
+<div class="mfil">${LET.split('').sort().map(L=>ch('L'+L,`<span class="ic">${L==='C'?'●':MAPI[L]}</span>${L}`,M.let.includes(L))).join('')}</div>
+<div class="mfil">${ch('tr','Treble staff',M.tr)}${ch('bs','Bass staff',M.bs)}${ch('kb','Keyboard',M.kb)}${ch('nm','Note names',M.nm)}</div>
+${M.tr||M.bs?`<div class="mwrap">${mapStaff()}</div>`:''}${M.kb?`<div class="mwrap">${mapKeys()}</div>`:''}
+<div class="row"><button class="pri" data-close="ovMap">Close</button></div>`;
+  $('mapBox').querySelectorAll('[data-mp]').forEach(i=>i.onchange=()=>{const k=i.dataset.mp;
+    if(k[0]==='L'){const L=k[1];M.let=i.checked?[...new Set((M.let+L).split(''))].sort().join(''):M.let.replace(L,'')}else M[k]=i.checked?1:0;saveS();mapRender()});
+  $('mapBox').querySelectorAll('.mpi').forEach(g=>g.addEventListener('pointerdown',e=>{e.preventDefault();ac();playFor(+g.dataset.m,600)}))}
+function openMap(){mapRender();open('ovMap')}
+
 // ---------- timer ----------
 function startTimer(){clearTimer();const d=L[G.lv];if(!S.timer||G.mode!=='level'||!['note','acc','key','mel'].includes(d.type))return;
   G.tLeft=S.timer;G.timer=setInterval(()=>{if(document.querySelector('.ov.show'))return;G.tLeft-=.25;info();if(G.tLeft<=0){clearTimer();if(G.phase==='ask'){G.mist=2;fb("Time's up.",'bad');giveUpTimer()}}},250)}
@@ -845,7 +916,7 @@ function summary(partial){partial=partial===true;
   const isSong=G.mode==='scroll'&&SC.src==='song',inScroll=G.mode==='scroll',focus=!!G.focus&&!inScroll;let unl='';
   if(!isSong&&!focus&&!partial){PS().best[G.lv]=Math.max(PS().best[G.lv]||0,pct);
   if(pct>=80&&G.lv===PS().unlocked&&G.lv<L.length-1){PS().unlocked++;unl=`<p class="okline">✓ Level ${G.lv+1} is open.</p>`}}
-  if(isSong&&APP.song&&!partial)P.songs[APP.song]=Math.max(P.songs[APP.song]||0,pct);
+  if(isSong&&APP.song&&!partial&&!SC.handOn)P.songs[APP.song]=Math.max(P.songs[APP.song]||0,pct);
   saveP();renderLevels();
   const view=inScroll?SC.view:L[G.lv].view,conf=r.conf||{};
   const miss=Object.entries(r.miss).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -857,15 +928,15 @@ function summary(partial){partial=partial===true;
   $('sumBox').innerHTML=`<h2>${partial?'Stopped early':isSong?'Song done':focus?'Practice done':'Round done'}</h2>
 <div class="stats"><div><b>${r.good}/${r.n}</b><small>${SC.tempo&&inScroll?'clean notes':'right first try'}</small></div><div><b>${pct}%</b><small>score</small></div><div><b>${status}</b><small>${partial?'not counted as a full round':isSong||focus?'':'80% opens the next level'}</small></div></div>${unl}
 ${tempoSum()}<h3>What to work on</h3>${mx}${miss.length?'<p class="small">Tap a note to see why. Missed notes come back more often next time.</p>':''}
-<div class="row"><button class="pri" id="sAgain">↺ Practise again</button>${canNext?'<button class="pri" id="sNext">Next level ▶</button>':''}${canFocus?'<button id="sFocus">🎯 Practise missed notes</button>':''}${isSong&&nextSong()?'<button id="sNextSong">Next song ▶</button>':''}<button id="sGuide">📖 Music guide</button><button id="sBack">${isSong?'◀ Songs':'◀ Levels'}</button></div>`;
+<div class="row"><button class="pri" id="sAgain">↺ Practise again</button>${canNext?'<button class="pri" id="sNext">Next level ▶</button>':''}${canFocus?'<button id="sFocus">🎯 Practise missed notes</button>':''}${isSong&&nextSong()?'<button id="sNextSong">Next song ▶</button>':''}<button id="sGuide">📖 Music guide</button><button id="sBack">${APP.from==='scales'?'◀ Scales':isSong?'◀ Songs':'◀ Levels'}</button></div>`;
   open('ovSum');hearBind($('sumBox'));
   $('sAgain').onclick=()=>{close('ovSum');restart()};
   if($('sNextSong'))$('sNextSong').onclick=()=>{close('ovSum');playSong(nextSong())};
   if($('sFocus'))$('sFocus').onclick=()=>{close('ovSum');practiseMissed(miss.map(x=>x[0]))};
   $('sGuide').onclick=()=>{close('ovSum');openRef(()=>open('ovSum'))};
-  $('sBack').onclick=()=>go(isSong?'songs':APP.from);
+  $('sBack').onclick=()=>go(isSong&&APP.from==='songs'?'songs':APP.from);
   if(canNext)$('sNext').onclick=()=>{close('ovSum');if(inScroll){G.lv++;startScroll('level')}else setLevel(G.lv+1)};
-  G.phase='done';G.nextFn=null;actions([]);
+  G.phase='done';G.nextFn=null;actions([]);prSummary(pct,partial,isSong);
 }
 
 // ---------- overlays ----------
@@ -987,8 +1058,8 @@ function openSet(){
 <label class="set"><input type="checkbox" id="sAll" ${S.all?'checked':''}> Open all levels</label>
 <label class="set">Timer per note <select id="sTimer">${[0,3,5,8,12].map(v=>`<option value="${v}" ${S.timer==v?'selected':''}>${v?v+' s':'Off'}</option>`).join('')}</select></label>
 <label class="set">Volume <input type="range" id="sVol" min="0" max="1" step="0.05" value="${S.vol}"></label>
-<div class="row"><button id="sReset">Reset progress</button><button class="pri" data-close="ovSet">Close</button></div>`;
-  open('ovSet');
+${prSetHTML()}<div class="row"><button id="sReset">Reset progress</button><button class="pri" data-close="ovSet">Close</button></div>`;
+  open('ovSet');prSetBind();
   $('sNames').onchange=e=>{S.names=e.target.checked;saveS();labelKeys()};
   $('sLetters').onchange=e=>{S.letters=e.target.checked;saveS();labelKeys()};
   $('sAuto').onchange=e=>{S.auto=e.target.checked;saveS()};
@@ -1052,25 +1123,42 @@ function yin(b,sr){
 }
 // strength of one frequency in the buffer (Goertzel-style DFT, Hann window)
 function gz(b,f,sr){let re=0,im=0;const n=b.length,w=2*Math.PI*f/sr,k=2*Math.PI/(n-1);for(let i=0;i<n;i++){const v=b[i]*(.5-.5*Math.cos(k*i));re+=v*Math.cos(w*i);im-=v*Math.sin(w*i)}return Math.hypot(re,im)}
-// true pitch is one octave lower if there is energy at f/2 and 3f/2
-function octLow(b,f,sr){return (gz(b,f/2,sr)+gz(b,1.5*f,sr))/Math.max(gz(b,f,sr),1e-9)>.08}
+// true pitch is one octave lower if there is energy at f/2 and 3f/2.
+// But that energy may come from an older key still ringing (e.g. G4 rings while you play C4):
+// if a key heard just before has a harmonic there, and the energy was already there before this key, it does not count.
+function oldAt(fr,lowM,sr){const p=MIC.pre;if(!p)return 0;
+  for(const r of MIC.preNotes||[]){if(r===lowM)continue;const f0=440*2**((r-69)/12);
+    for(let k=1;k<=6;k++)if(Math.abs(f0*k/fr-1)<.02)return gz(p,fr,sr)}return 0}
+function octLow(b,f,sr){const g=Math.max(gz(b,f,sr),1e-9),lowM=Math.round(69+12*Math.log2(f/2/440));let s=gz(b,f/2,sr),h=gz(b,1.5*f,sr);
+  if(oldAt(f/2,lowM,sr)>.7*s)s=0;if(oldAt(1.5*f,lowM,sr)>.7*h)h=0;return (s+h)/g>.08}
+// "phantom" low note: two keys ringing together (C4 + G4) share a lower common period (C3), and YIN reads that.
+// A real low note has some energy at its own pitch; a phantom has almost none. Only checked when a key heard
+// in the last 2 s is a whole-number multiple (×3, ×5, ×6) of the low pitch.
+function phantom(b,f,sr){const near=(MIC.recent||[]).filter(x=>Date.now()-x.t<2000).map(x=>440*2**((x.m-69)/12));
+  if(!near.some(fr=>[3,5,6].some(k=>Math.abs(fr/(f*k)-1)<.02)))return f;
+  for(let i=0;i<2&&f<500;i++){if(gz(b,f,sr)/Math.max(gz(b,2*f,sr),1e-9)>=.012)break;f*=2}return f}
 function analyse(){
-  if(!MIC.on)return;MIC.an.getFloatTimeDomainData(MIC.buf);
+  if(!MIC.on)return;const now=Date.now();MIC.an.getFloatTimeDomainData(MIC.buf);
   let r=0;for(const v of MIC.buf)r+=v*v;r=Math.sqrt(r/MIC.buf.length);
   const mt=$('micMeter');if(mt)mt.style.width=Math.min(100,r*400)+'%';
   const gate=.003+(1-S.sens)*.03;
+  const last=MIC.last2||(MIC.last2=new Float32Array(MIC.buf.length)),wasQuiet=MIC.quiet>3;
   // short window = sharp onset; a new key press shows as a jump above the recent low
   let rs=0;for(let i=MIC.buf.length-512;i<MIC.buf.length;i++)rs+=MIC.buf[i]*MIC.buf[i];rs=Math.sqrt(rs/512);
   const hist=MIC.hist||(MIC.hist=[]);const low=hist.length?Math.min(...hist):rs;hist.push(rs);if(hist.length>6)hist.shift();
-  if(r<gate){if(++MIC.quiet>3){MIC.emitted=null;if(MIC.holding!=null){const h=MIC.holding;MIC.holding=null;if(SC.tempo)tempoRelease(h,'mic')}}MIC.cand=null;MIC.stable=0;return}
+  if(r<gate){if(++MIC.quiet>3){MIC.emitted=null;MIC.pre=null;if(MIC.holding!=null){const h=MIC.holding;MIC.holding=null;if(SC.tempo)tempoRelease(h,'mic')}}MIC.cand=null;MIC.stable=0;last.set(MIC.buf);return}
   MIC.quiet=0;
-  if(rs>low*1.45&&rs-low>gate*.8&&Date.now()-(MIC.lastAt||0)>120&&Date.now()-(MIC.emitAt||0)>300){MIC.emitted=null;MIC.stable=0;MIC.lastAt=Date.now();hist.length=0;hist.push(rs)}   // same note pressed again
+  const jump=rs>low*1.45&&rs-low>gate*.8;
+  if(jump&&!wasQuiet&&now-(MIC.preAt||0)>250){MIC.pre=Float32Array.from(last);MIC.preAt=now;MIC.preNotes=(MIC.recent||[]).filter(x=>now-x.t<2000).map(x=>x.m)}         // sound before this key: old keys still ringing
+  if(wasQuiet||(MIC.preAt&&now-MIC.preAt>1500))MIC.pre=null;
+  last.set(MIC.buf);
+  if(jump&&now-(MIC.lastAt||0)>120&&now-(MIC.emitAt||0)>300){MIC.emitted=null;MIC.stable=0;MIC.lastAt=now;hist.length=0;hist.push(rs)}   // same note pressed again
   const y=yin(MIC.buf,ctx.sampleRate);if(!y)return;
-  let f=y.f,dn=false;if(f>235&&f<485&&octLow(MIC.buf,f,ctx.sampleRate)){f/=2;dn=true}   // B2–A#3: weak fundamental, YIN reads one octave up; checked at f/2 and 3f/2
+  let f=y.f,dn=false;if(f>235&&f<485&&octLow(MIC.buf,f,ctx.sampleRate)){f/=2;dn=true}else if(f<262)f=phantom(MIC.buf,f,ctx.sampleRate);   // B2–A#3: weak fundamental, YIN reads one octave up
   const mf=69+12*Math.log2(f/440),m=Math.round(mf);if(m<LOW||m>HIGH)return;
   if(MIC.emitted!=null&&Math.abs(m-MIC.emitted)===12)return;          // octave jump with no new key press = decay noise
   if(m===MIC.cand)MIC.stable++;else{MIC.cand=m;MIC.stable=1}
-  if(MIC.stable>=(dn?3:2)&&m!==MIC.emitted&&Date.now()>MIC.lock){MIC.emitted=m;MIC.emitAt=Date.now();heard(m,Math.round((mf-m)*100))}
+  if(MIC.stable>=(dn?3:2)&&m!==MIC.emitted&&now>MIC.lock){MIC.emitted=m;MIC.emitAt=now;(MIC.recent=(MIC.recent||[]).filter(x=>now-x.t<2000)).push({m,t:now});heard(m,Math.round((mf-m)*100))}
 }
 function micPill(){$('bMic').textContent=MIC.on?`🎤 Listening${MIC.last?' · '+MIC.last:''}`:'🎤 Piano: off'}
 function heard(m,cents){if(G.mode==='menu'&&APP.scr==='setup')setupHeard(m);
@@ -1158,19 +1246,19 @@ function pickLevelItem(){
   return {n,real,dur:'q',label:nameN(real)};
 }
 function fillStream(){if(SC.src==='level')while(SC.notes.length<SC.i+16)SC.notes.push(pickLevelItem())}
-function skipRests(){while(SC.i<SC.notes.length&&SC.notes[SC.i].rest)SC.i++}
+function skipRests(){let k=0;while(SC.i<SC.notes.length&&(SC.notes[SC.i].rest||SC.notes[SC.i].auto)){const c=SC.notes[SC.i];if(c.auto){c.res='auto';const m=midiOf(c.real);setTimeout(()=>{if(G.mode==='scroll')playFor(m,380)},120+k++*420)}SC.i++}}
 function scrollTarget(){clearHints();const c=SC.notes[SC.i];if(!c)return;const m=midiOf(c.real);autoOct(m);if(S.keyHint)hint(m)}
 function startScroll(src){
   tempoStop();releaseAll();clearTimer();clearHints();if(src)SC.src=src;if(SC.src==='song'&&!SC.song)SC.src='level';
   playView(1);G.mode='scroll';G.round={n:0,good:0,miss:{}};G.mist=0;G.phase='ask';G.nextFn=null;SC.i=0;SC.shift=0;
   if(S.scMode!=='tempo'&&SC.src==='song'&&SC.song.tempo){MET.bpm=SC.song.tempo;S.bpm=MET.bpm;saveS();renderMet()}
-  if(SC.src==='song'){SC.notes=SC.song.notes.map(x=>({...x}));SC.view=SC.song.view;SC.sig=null;SC.ks=null;SC.title=SC.song.title||'Song'}
+  if(SC.src==='song'){SC.notes=SC.song.notes.map(x=>({...x}));SC.view=SC.song.view;SC.sig=null;SC.ks=null;SC.title=SC.song.title||'Song';prHands()}
   else{const d=L[G.lv];SC.view=['note','acc'].includes(d.type)?d.view:'treble';SC.ks=d.type==='key'?rand(KS):null;SC.sig=SC.ks?SC.ks.sig:null;SC.notes=[];SC.title=`L${G.lv} · ${d.t}`;fillStream()}
   skipRests();renderLevels();$('title').textContent=(S.scMode==='tempo'?'♩ With the beat · ':'▶ Play along · ')+SC.title+(SC.ks?' · '+SC.ks.nm:'');$('choices').innerHTML='';
   if(S.scMode==='tempo'&&SC.notes.length)return startTempo();
   fb(SC.notes.length?'Play the blue note. It waits for you.':'No notes found.');scrollTarget();draw();info();stdActions();
 }
-function judgeScroll(m){if(SC.tempo)return judgeTempo(m);const c=SC.notes[SC.i];if(!c)return;judgeNote(m,midiOf(c.real),c.label,scrollAdvance)}
+function judgeScroll(m){if(SC.tempo)return judgeTempo(m);const c=SC.notes[SC.i];if(!c)return;const now=performance.now();if(SC.pair&&now-SC.pair.t<600&&SC.pair.ms.includes(m))return;if(c.wm!=null){if(m===c.wm)m=midiOf(c.real);if(m===midiOf(c.real))SC.pair={ms:[c.wm,m],t:now}}judgeNote(m,midiOf(c.real),c.label,scrollAdvance)}
 function scrollAdvance(){
   const c=SC.notes[SC.i];if(c)c.res=G.mist===0?'ok':'miss';
   SC.i++;skipRests();G.mist=0;G.phase='ask';G.nextFn=null;stdActions();
@@ -1185,13 +1273,13 @@ function drawScroll(){
   const SW=1000,LX=150,SP=66,notes=[],bars=[],g=SC.view==='grand',gg=effV(SC.view)==='grand';
   for(let k=Math.max(0,SC.i-1);k<SC.notes.length;k++){
     const x=LX+(k-SC.i+SC.shift)*SP;if(x>SW-22)break;if(x<104)continue;
-    const c=SC.notes[k],col=k<SC.i?(c.res==='ok'?'#2F9E5A':'#D94444'):k===SC.i?'#3D6FE8':'#141413';
+    const c=SC.notes[k],col=c.auto?'#C9C3B6':k<SC.i?(c.res==='ok'?'#2F9E5A':'#D94444'):k===SC.i?'#3D6FE8':'#141413';
     if(c.rest)notes.push({x,rest:1,dur:c.dur,color:col,clef:SC.view==='bass'?'bass':'treble'});
     else{const nt={n:c.n,x,dur:c.dur,dot:c.dot,color:col};if(!g)nt.clef=SC.view;
       if(k===SC.i&&G.phase==='answer'){nt.label=c.label;nt.labCol='#D94444'}
       else if(S.staffNames&&k>=SC.i){nt.label=c.label;nt.labCol='#5C5850'}
       if(S.fingers&&c.fing)nt.fing=c.fing;
-      notes.push(nt)}
+      notes.push(nt);if(c.wn){const w={n:c.wn,x,dur:c.dur,dot:c.dot,color:col};if(S.fingers&&c.wf)w.fing=c.wf;notes.push(w)}}
     if(c.bar&&x+SP/2<SW-12)bars.push(x+SP/2);
   }
   const extra=`<rect x="${LX-18}" y="${gg?40:78}" width="36" height="${gg?206:90}" rx="8" fill="#3D6FE8" opacity=".10"/>`;
@@ -1299,7 +1387,7 @@ function tempoBack(sec){
 }
 function tempoRecount(){
   const st={ok:0,early:0,late:0,miss:0,short:0,wrong:0,ms:[]},r={n:0,good:0,miss:{},list:[]};
-  for(const c of SC.notes){if(c.hit&&c.ms!=null)st.ms.push(c.ms);if(!c.res)continue;
+  for(const c of SC.notes){if(c.auto)continue;if(c.hit&&c.ms!=null)st.ms.push(c.ms);if(!c.res)continue;
     if(c.how==='miss')st.miss++;else{st[c.how]++;if(c.short)st.short++;if(c.wrong)st.wrong++}
     r.n++;r.list.push(c.res==='ok');if(c.res==='ok')r.good++;else r.miss[c.label]=(r.miss[c.label]||0)+1}
   SC.st=st;G.round=r;info();
@@ -1309,21 +1397,22 @@ function tempoLoop(run){
   const b=nowBeat();SC.nowB=b;tempoCheck(b);
   if(b<SC.startB){const cin=MET.beats*S.tCount,k=Math.floor(b-SC.startB+cin);if(k!==SC.lastCnt&&k>=0){SC.lastCnt=k;fb(`Count in: ${'•'.repeat(k%MET.beats+1)}  ${k%MET.beats+1}`)}}
   else if(SC.lastCnt!==-1){SC.lastCnt=-1;fb('Play when the note reaches the blue line.'+(PHONE?'':' Space = pause · B = back 20 s.'))}
-  const ci=SC.notes.findIndex(c=>!c.rest&&c.hit==null);
+  const ci=SC.notes.findIndex(c=>!c.rest&&!c.auto&&c.hit==null);
   if(ci!==SC.curIdx){SC.curIdx=ci;clearHints();const c=SC.notes[ci];if(c){const m=midiOf(c.real);autoOct(m);if(S.keyHint)hint(m)}}
   drawTempo(b);
   if(!SC.done)SC.raf=requestAnimationFrame(()=>tempoLoop(run));
 }
 function tempoCheck(b){
-  for(const c of SC.notes){if(c.rest||c.res)continue;if(c.t-SC.W>b)break;
+  for(const c of SC.notes){if(c.rest||c.res)continue;if(c.auto){if(b>=c.t){c.hit=true;c.res='auto';playFor(midiOf(c.real),Math.max(200,c.d*54000/SC.bpm));tempoEnd()}else if(c.t-SC.W>b)break;continue}if(c.t-SC.W>b)break;
     if(c.hit==null&&b>c.t+SC.W){c.hit=false;c.how='miss';tempoFinal(c);continue}
     if(c.hit&&b>=c.hitB+holdNeed(c))tempoFinal(c);       // still held long enough (or hold not checked)
   }
 }
 function judgeTempo(m){
   if(!ctx||SC.done||SC.paused)return;const mic=!!G.fromMic,b=nowBeat(ctx.currentTime-(mic?S.micLag/1000:0));
+  for(const c of SC.notes){if(c.wm==null)continue;if(c.hit&&Math.abs(b-c.hitB)<.5&&(m===c.wm||m===midiOf(c.real))&&m!==c.m)return;if(c.hit==null&&m===c.wm&&Math.abs(b-c.t)<=SC.W){m=midiOf(c.real);break}}
   let best=null,bd=1e9,near=null,nd=1e9;
-  for(const c of SC.notes){if(c.rest||c.hit!=null)continue;const d=Math.abs(b-c.t);if(c.t-SC.W>b)break;if(d>SC.W)continue;
+  for(const c of SC.notes){if(c.rest||c.auto||c.hit!=null)continue;const d=Math.abs(b-c.t);if(c.t-SC.W>b)break;if(d>SC.W)continue;
     if(d<nd){near=c;nd=d}if(midiOf(c.real)===m&&d<bd){best=c;bd=d}}
   if(best){const dt=b-best.t,ms=Math.round(dt*60000/SC.bpm);
     Object.assign(best,{hit:true,hitB:b,m,src:mic?'mic':'key',ms,how:Math.abs(ms)<=SC.okMs?'ok':dt<0?'early':'late'});
@@ -1344,8 +1433,9 @@ function tempoFinal(c){
   if(c.how==='miss'){c.res='miss';c.tag='miss';st.miss++}
   else{st[c.how]++;if(c.short)st.short++;if(c.wrong)st.wrong++;
     c.res=c.how==='ok'&&!c.short&&!c.wrong?'ok':'meh';c.tag=c.how!=='ok'?c.how:c.short?'short':c.wrong?'wrong key':''}
-  record(c.label,c.res==='ok');
-  if(SC.notes.every(x=>x.rest||x.res)){SC.done=true;const run=SC.run;tempoMetOff();clearHints();stdActions();
+  record(c.label,c.res==='ok');tempoEnd()}
+function tempoEnd(){
+  if(!SC.done&&SC.notes.every(x=>x.rest||x.res)){SC.done=true;const run=SC.run;tempoMetOff();clearHints();stdActions();
     setTimeout(()=>{if(SC.run===run&&G.mode==='scroll'){drawTempo(nowBeat());summary()}},900)}
 }
 function drawTempo(b){
@@ -1357,12 +1447,12 @@ function drawTempo(b){
     const x=LX+(c.t-b)*PPB,xe=x+c.d*PPB;if(x>SW-22)break;
     if(c.bar){const bx=xe-22;if(bx>104&&bx<SW-12)bars.push(bx)}
     if(x<104)continue;
-    const col=c.res==='ok'?'#2F9E5A':c.res==='miss'?'#D94444':c.res?'#F8A32B':c===cur?'#3D6FE8':c.hit?'#2F9E5A':'#141413';
+    const col=c.auto?'#C9C3B6':c.res==='ok'?'#2F9E5A':c.res==='miss'?'#D94444':c.res?'#F8A32B':c===cur?'#3D6FE8':c.hit?'#2F9E5A':'#141413';
     if(c.rest){notes.push({x,rest:1,dur:c.dur,color:'#141413',clef:SC.view==='bass'?'bass':'treble'});continue}
     const nt={n:c.n,x,dur:c.dur,dot:c.dot,color:col};if(!g)nt.clef=SC.view;
     if(c.tag){nt.label=c.tag;nt.labCol=col}else if(S.staffNames&&!c.res){nt.label=c.label;nt.labCol='#5C5850'}
     if(S.fingers&&c.fing)nt.fing=c.fing;
-    notes.push(nt);
+    notes.push(nt);if(c.wn){const w={n:c.wn,x,dur:c.dur,dot:c.dot,color:col};if(S.fingers&&c.wf)w.fing=c.wf;notes.push(w)}
     const cl=g?(midiOf(c.n)>=60?'treble':'bass'):SC.view,y=yOf(stepOf(c.n),cl,T),w=xe-x-24;
     if(w>4){ext+=`<rect x="${x+12}" y="${y-2}" width="${w}" height="4" rx="2" fill="${col}" opacity=".22"/>`;
       if(c.hitB!=null){const e=Math.min(c.relB??b,c.t+c.d),hx0=Math.max(x+12,LX+(c.hitB-b)*PPB),hx1=Math.min(x+12+w,LX+(e-b)*PPB);
@@ -1497,14 +1587,14 @@ function showApp(on){const h=document.documentElement;h.classList.toggle('home',
 function go(scr){
   setSet(scr==='ear'||scr==='write'?scr:'read');tempoStop();releaseAll();clearTimer();clearHints();playView(0);
   document.querySelectorAll('.ov.show').forEach(o=>o.classList.remove('show'));
-  GREF.back=null;G.mode='menu';G.nextFn=null;APP.scr=scr;showApp(true);render();$('app').scrollTop=0;
+  GREF.back=null;if(scr==='home')PR.part=null;prClear();G.mode='menu';G.nextFn=null;APP.scr=scr;showApp(true);render();$('app').scrollTop=0;
 }
 function enter(from){APP.from=from;showApp(false);
-  $('bHome').textContent='◀ '+({learn:'Levels',write:'Levels',ear:'Levels',songs:'Songs',home:'Home'}[from]||'Back');$('bHomeH').style.display=from==='home'?'none':''}
+  $('bHome').textContent='◀ '+({learn:'Levels',write:'Levels',ear:'Levels',songs:'Songs',scales:'Scales',bench:'Benchmarks',home:'Home'}[from]||'Back');$('bHomeH').style.display=from==='home'?'none':''}
 const step=(id,n,t,s,done,next)=>`<button class="step${done?' done':''}${next?' next':''}" data-go="${id}"><span class="num">${done?'✓':n}</span><span class="tx"><b>${t}</b><small>${s}</small></span><span class="go">›</span></button>`;
 const scrTop=(t,sub)=>`<div class="scr-top"><button class="pill" data-go="home">◀ Home</button><h2>${t}</h2></div>${sub?`<p class="sub">${sub}</p>`:''}`;
 function render(){
-  const R={home:rHome,setup:rSetup,learn:rLearn,write:rLearn,ear:rLearn,songs:rSongs,prog:rProg}[APP.scr]||rHome;
+  const R={home:rHome,setup:rSetup,learn:rLearn,write:rLearn,ear:rLearn,songs:rSongs,prog:rProg,cal:rCal,scales:rScales,bench:rBench}[APP.scr]||rHome;
   const live=MIC.on&&APP.scr!=='setup'?`<div class="livebar">🎤 Listening to your piano<button id="aMicOff">Stop listening</button></div>`:'';
   $('app').innerHTML=`<div class="scr">${live}${R()}</div>`;
   if($('aMicOff'))$('aMicOff').onclick=()=>{micStop();render()};
@@ -1515,7 +1605,7 @@ function rHome(){
   const dW=Object.values(P.write.best).filter(v=>v>=80).length,dE=Object.values(P.ear.best).filter(v=>v>=80).length,nW=LW.length-1,nE=LE.length-1;
   const nl=nextLevel(),nL=LR.length-1,done=Object.values(P.best).filter(v=>v>=80).length,sp=Object.keys(P.songs).length,su=!!S.setup;
   return `<div class="brandbig"><span class="logo">𝄞</span><div><b>Piano Studio</b><small>Read · Play · Listen</small></div></div>
-${su?`<button class="pri cont" id="hCont">▶ Next step: L${nl} · ${LR[nl].t}</button>`:''}
+${prTodayCard()}${su?`<button class="pri cont" id="hCont">▶ Next step: L${nl} · ${LR[nl].t}</button>`:''}
 <div class="path">
 ${step('setup',1,'Set up my piano',su?(S.input==='piano'?'My piano'+(S.c4?' · C4 heard ✓':''):'Keys only')+' · tap to change':'Start here · 1 minute',su,!su)}
 ${step('learn',2,'Learn to read',`${done} of ${nL} levels done · next: L${nl} ${LR[nl].t}`,done>=nL,su&&done<nL)}
@@ -1525,7 +1615,7 @@ ${step('songs',5,'Play songs',`S1 to S6 · ${sp} song${sp===1?'':'s'} played`,fa
 ${step('free',6,'Free play','Press any key, see it on the staff',false,false)}
 </div>
 <div class="grp">Tools</div>
-<div class="tools2"><button id="tMet">⏱ Metronome</button><button id="tRef">📖 Music guide</button><button id="tSet">⚙ Settings</button><button data-go="prog">📊 My learning</button><button id="tDark">${S.dark?'☀️ Light mode':'🌙 Dark mode'}</button></div>`;
+<div class="tools2"><button id="tMet">⏱ Metronome</button><button id="tRef">📖 Music guide</button><button id="tSet">⚙ Settings</button><button id="tMap">🗺 Memory map</button><button data-go="prog">📊 My learning</button><button data-go="cal">📅 Calendar</button><button data-go="scales">🎼 Scales</button><button data-go="bench">🎯 Benchmarks</button><button id="tUser">👤 ${USER.name||"Name"}</button><button id="tDark">${S.dark?'☀️ Light mode':'🌙 Dark mode'}</button></div>`;
 }
 function rSetup(){
   const pi=S.input==='piano',cab=S.conn==='cable';
@@ -1576,7 +1666,7 @@ function rSongs(){
   let h=scrTop('3 · Play songs','Pick a song. "✓ ready" = you passed the reading level it needs. All songs stay open.')+
 `<div class="opts"><span class="seg"><button data-m="wait" class="${t?'':'on'}">No rush</button><button data-m="tempo" class="${t?'on':''}">Play with the beat</button></span>
 ${t?`<label>Speed <select id="aPct">${[50,60,75,90,100].map(v=>`<option value="${v}" ${S.tPct==v?'selected':''}>${v}%</option>`).join('')}</select></label><label>Count-in <select id="aCin">${[1,2].map(v=>`<option value="${v}" ${S.tCount==v?'selected':''}>${v} bar${v>1?'s':''}</option>`).join('')}</select></label>`:''}
-<label><input type="checkbox" id="aNames" ${S.staffNames?'checked':''}> Names on staff</label><label><input type="checkbox" id="aHint" ${S.keyHint?'checked':''}> Show next key</label></div>
+<label><input type="checkbox" id="aNames" ${S.staffNames?'checked':''}> Names on staff</label><label><input type="checkbox" id="aHint" ${S.keyHint?'checked':''}> Show next key</label>${prHandSeg()}</div>
 ${S.lastPlayed&&songFiles().includes(S.lastPlayed)?`<button class="pri cont" data-song="${S.lastPlayed}">▶ Play again: ${songName(S.lastPlayed)}</button>`:''}<p class="sub">${t?'Play with the beat: notes move with the beat. Play when a note reaches the blue line.':'No rush: each note waits for you.'}</p>`+songSrc();
   const f=songFiles();
   if(f.length){const by={};f.forEach(n=>{const k=songLv(n);(by[k]=by[k]||[]).push(n)});
@@ -1609,7 +1699,7 @@ const BIND={
     document.querySelectorAll('[data-psong]').forEach(b=>b.onclick=()=>{if(WEB.on&&!WEB.files){go('songs');return}playSong(b.dataset.psong)})},
   home(){if($('hCont'))$('hCont').onclick=()=>{enter('learn');setLevel(nextLevel())};
     $('tMet').onclick=()=>{$('ovMet').classList.add('show');renderMet()};
-    $('tRef').onclick=openRef;$('tSet').onclick=openSet;
+    $('tRef').onclick=openRef;$('tUser').onclick=openUser;$('tSet').onclick=openSet;$('tMap').onclick=openMap;
     $('tDark').onclick=()=>{S.dark=!S.dark;saveS();darkIcon();render()}},
   setup(){$('suKeys').onclick=()=>{S.input='keys';S.setup=1;saveS();render()};
     $('suPiano').onclick=()=>{S.input='piano';saveS();render()};
@@ -1641,7 +1731,7 @@ const BIND={
 };
 BIND.write=BIND.ear=()=>BIND.learn();
 function openMenu(){const lv=G.mode==='level';
-  const it=[['🎤',MIC.on?'Piano input (listening)':'Piano input',()=>$('bMic').click()],['⏱',MET.on?'Metronome (on)':'Metronome',()=>$('bMet').click()],['📖','Music guide',()=>openRef()],
+  const it=[['🎤',MIC.on?'Piano input (listening)':'Piano input',()=>$('bMic').click()],['⏱',MET.on?'Metronome (on)':'Metronome',()=>$('bMet').click()],['📖','Music guide',()=>openRef()],['🗺','Memory map',openMap],
     (lv||G.mode==='scroll')&&['↺','Restart',restart],(lv||G.mode==='scroll')&&G.round.n>0&&['■','Finish & review',finishEarly],lv&&['💡','Learn this level',()=>openLearn()],lv&&['📋','Change level',()=>{renderLevels();open('ovLv')}],
     ['⚙','Settings',()=>openSet()],[S.dark?'☀️':'🌙',S.dark?'Light mode':'Dark mode',()=>$('bDark').click()],[S.mute?'🔇':'🔊',S.mute?'Sound is off · turn on':'Sound is on · turn off',()=>$('bMute').click()],
     PHONE&&['⛶','Full screen',()=>$('bFull').click()],['⌂','Home',()=>go('home')]].filter(Boolean);
@@ -1651,12 +1741,257 @@ function openMenu(){const lv=G.mode==='level';
 $('bMenu').onclick=openMenu;
 $('bHome').onclick=()=>go(APP.from);$('bHomeH').onclick=()=>go('home');
 document.querySelectorAll('button[title]').forEach(b=>{if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.title)});
+// ---------- daily practice (8 Dec): name + Sheet sync · Today · calendar · scales · hands apart · benchmark ----------
+const DAYH=4;   // a practice day starts at 4 am
+const pad2=n=>String(n).padStart(2,'0');
+const dkey=(t=Date.now())=>{const d=new Date(t-DAYH*3600e3);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const dAdd=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const USER=Object.assign({name:'',url:'',email:'',remind:20,remindOn:false,bench:['S5-ode-to-joy-two-hands.md','S6-minuet-in-g.md'],cur:'',lastSync:0},load('user')||{});
+const saveU=()=>store('user',USER);
+const LOG=load('log')||{};      // id → {id,user,day,part,minutes,detail,sec,items}
+const BEN=load('bench')||{};    // id → {id,user,day,song,score,avg_ms,speed}
+const QUE=Object.assign({s:[],b:[],set:0},load('queue')||{});
+const saveLog=()=>{store('log',LOG);store('bench',BEN);store('queue',QUE)};
+if(!P.scales)P.scales={};if(!S.hand)S.hand='both';if(!S.scOct)S.scOct=1;
+const PLAN={20:{scales:5,read:5,ear:0,piece:7,review:3},40:{scales:8,read:8,ear:6,piece:12,review:6},60:{scales:10,read:10,ear:10,piece:20,review:10}};
+const PARTS=['scales','read','ear','piece','review'];
+const PNAME={scales:'Warm-up: scales',read:'Reading',ear:'Ear / write',piece:'Piece',review:'Review',other:'Other practice',off:'Off the app'};
+const PR={part:null,lastIn:0,n:0,busy:0,msg:''};
+document.body.insertAdjacentHTML('beforeend','<div class="ov" id="ovUser"><div class="box" id="userBox" style="max-width:460px"></div></div><div class="ov" id="ovHand"><div class="box" id="handBox" style="max-width:460px"></div></div>');
+$('title').insertAdjacentHTML('afterend','<span id="prT"></span>');
+
+// ----- log rows -----
+const prRows=()=>Object.values(LOG).filter(r=>r.user===USER.name);
+function prRow(part,day=dkey()){const id=USER.name+'|'+day+'|'+part;return LOG[id]||(LOG[id]={id,user:USER.name,day,part,minutes:0,detail:'',sec:0,items:[]})}
+function prQ(id){if(!QUE.s.includes(id))QUE.s.push(id)}
+function prSec(part,day=dkey()){const r=LOG[USER.name+'|'+day+'|'+part];return r?r.sec||0:0}
+function prDayMin(day){return prRows().filter(r=>r.day===day).reduce((a,r)=>a+(+r.minutes||0),0)}
+function prAdd(part,sec){const r=prRow(part),T=prToday(),tg=T.len?(PLAN[T.len][part]||0)*60:0,was=r.sec||0;
+  r.sec=was+sec;r.minutes=Math.round(r.sec/6)/10;prQ(r.id);
+  if(tg&&was<tg&&r.sec>=tg)prToast('✓ '+PNAME[part]+' done. ⌂ Home for the next part.');
+  if(++PR.n%10===0)saveLog()}
+// active time: counts only while you press keys / play (stops after 60 s with no input)
+function prInput(){PR.lastIn=Date.now()}
+document.addEventListener('pointerdown',prInput,true);document.addEventListener('keydown',prInput,true);
+const prPart=()=>PR.part||(G.mode!=='menu'?'other':null);
+setInterval(()=>{const p=prPart(),idle=Date.now()-PR.lastIn>60000;
+  if(p&&USER.name&&!document.hidden&&!idle)prAdd(p,1);prPill(idle)},1000);
+function prPill(idle){const e=$('prT');if(!e)return;const p=PR.part;if(!p||G.mode==='menu'){e.textContent='';return}
+  const T=prToday(),tg=T.len?(PLAN[T.len][p]||0):0,s=prSec(p);
+  e.textContent=(s>=tg*60&&tg?'✓ ':'⏱ ')+Math.floor(s/60)+':'+pad2(Math.floor(s%60))+(tg&&!PHONE?' / '+tg+':00':'')+(idle?' ⏸':'');
+  e.className=s>=tg*60&&tg?'ok':''}
+function prToast(t){let e=$('prToast');if(!e){e=document.createElement('div');e.id='prToast';e.className='prtoast';document.body.append(e)}
+  e.textContent=t;e.style.display='block';clearTimeout(PR.tt);PR.tt=setTimeout(()=>e.style.display='none',5000)}
+addEventListener('visibilitychange',()=>{if(document.hidden){saveLog();prSync(0,1)}});
+addEventListener('online',()=>prSync());
+setInterval(()=>{saveLog();prSync()},120000);
+
+// ----- Google Sheet sync (offline first: everything is saved here, then sent when online) -----
+async function prSync(manual,leaving){
+  if(!USER.url||!USER.name||PR.busy)return;if(!navigator.onLine){PR.msg='Offline. Saved on this device. Will send later.';return}
+  const s=QUE.s.map(id=>LOG[id]).filter(Boolean).map(r=>({id:r.id,user:r.user,day:r.day,part:r.part,minutes:r.minutes,detail:r.detail}));
+  const b=QUE.b.map(id=>BEN[id]).filter(Boolean);
+  if(!s.length&&!b.length&&!QUE.set&&!manual)return;
+  const body={user:USER.name,sessions:s,benchmarks:b};
+  if(QUE.set)body.settings={email:USER.email,remind:USER.remind,remindOn:USER.remindOn,bench:USER.bench,cur:USER.cur};
+  PR.busy=1;
+  try{const r=await fetch(USER.url,{method:'POST',body:JSON.stringify(body),keepalive:!!leaving});const j=await r.json();if(!j.ok)throw Error(j.error||'no ok');
+    QUE.s=QUE.s.filter(id=>{const x=s.find(y=>y.id===id);return !x||!LOG[id]||LOG[id].minutes!==x.minutes||LOG[id].detail!==x.detail});
+    QUE.b=QUE.b.filter(id=>!b.some(y=>y.id===id));if(body.settings)QUE.set=0;
+    USER.lastSync=Date.now();saveU();PR.msg='✓ Sent to the Sheet at '+new Date().toLocaleTimeString().slice(0,5)}
+  catch(e){PR.msg='Could not reach the Sheet. Saved on this device. Will try again.'}
+  PR.busy=0;saveLog();const m=$('uMsg');if(m)m.textContent=PR.msg}
+async function prLoad(){
+  if(!USER.url||!USER.name)return 'Add your name and the Sheet link first.';
+  try{const j=await (await fetch(USER.url+'?user='+encodeURIComponent(USER.name))).json();if(!j.ok)throw 0;let n=0;
+    for(const x of j.sessions||[]){const id=x.id||(x.user+'|'+x.day+'|'+x.part),l=LOG[id];
+      if(!l||(+x.minutes||0)>(+l.minutes||0)){LOG[id]=Object.assign(l||{items:[]},{id,user:x.user,day:x.day,part:x.part,minutes:+x.minutes||0,detail:x.detail||'',sec:(+x.minutes||0)*60});n++}}
+    for(const x of j.benchmarks||[])if(!BEN[x.id]){BEN[x.id]={id:x.id,user:x.user,day:x.day,song:x.song,score:+x.score,avg_ms:+x.avg_ms,speed:+x.speed};n++}
+    const st=j.settings||{};['email','remind','remindOn','bench','cur'].forEach(k=>{if(st[k]!=null&&st[k]!=='')USER[k]=st[k]});saveU();saveLog();
+    return '✓ Loaded '+n+' rows from the Sheet.'}
+  catch(e){return 'Could not load. Check the link and the internet.'}}
+
+// ----- name -----
+function openUser(){
+  $('userBox').innerHTML=`<h2>Who is practising?</h2><p class="small">Type your name. Your practice is saved under this name. No password.</p>
+<input type="text" id="uNew" maxlength="30" placeholder="Your name" value="${USER.name}"><div class="row"><button class="pri" id="uOk">Save</button></div>`;
+  open('ovUser');const i=$('uNew');setTimeout(()=>i.focus(),50);
+  const ok=()=>{const v=i.value.trim();if(!v)return;USER.name=v;QUE.set=1;saveU();close('ovUser');render();prSync()};
+  $('uOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()}}
+function prSetHTML(){return `<h3>My practice data</h3>
+<label class="set">Name <input type="text" id="uName" value="${USER.name}" maxlength="30"></label>
+<label class="set">Google Sheet link <input type="url" id="uUrl" value="${USER.url}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<div class="row"><button id="uSync">⇅ Send now</button><button id="uLoad">⬇ Load my data from the Sheet</button></div>
+<p class="small" id="uMsg">${PR.msg||(USER.url?(QUE.s.length?QUE.s.length+' rows waiting to be sent.':'All sent.'):'No Sheet link yet. Practice is saved on this device only.')}</p>
+<label class="set"><input type="checkbox" id="uRemOn" ${USER.remindOn?'checked':''}> Email me a reminder on days I have not practised</label>
+<label class="set">Reminder time <select id="uRem">${Array.from({length:18},(_,i)=>i+6).map(h=>`<option value="${h}" ${USER.remind==h?'selected':''}>${h>12?h-12+' pm':h===12?'12 pm':h+' am'}</option>`).join('')}</select></label>
+<label class="set">Email <input type="email" id="uMail" value="${USER.email}" placeholder="Empty = the Google account of the Sheet"></label>
+<p class="small">No password: anyone with your name and the link can see your practice. OK for family.</p>`}
+function prSetBind(){
+  $('uName').onchange=e=>{const v=e.target.value.trim();if(v){USER.name=v;QUE.set=1;saveU()}};
+  $('uUrl').onchange=e=>{USER.url=e.target.value.trim();QUE.set=1;saveU();prSync(1)};
+  $('uSync').onclick=async()=>{$('uMsg').textContent='Sending…';await prSync(1);$('uMsg').textContent=PR.msg||'Nothing to send.'};
+  $('uLoad').onclick=async()=>{$('uMsg').textContent='Loading…';$('uMsg').textContent=await prLoad()};
+  $('uRemOn').onchange=e=>{USER.remindOn=e.target.checked;QUE.set=1;saveU()};
+  $('uRem').onchange=e=>{USER.remind=+e.target.value;QUE.set=1;saveU()};
+  $('uMail').onchange=e=>{USER.email=e.target.value.trim();QUE.set=1;saveU()}}
+
+// ----- Today -----
+function prToday(){const T=load('today');return T&&T.day===dkey()?T:{day:dkey(),len:0}}
+function prStreak(){let d=dkey();if(prDayMin(d)<1)d=dAdd(d,-1);let n=0;while(prDayMin(d)>=1){n++;d=dAdd(d,-1)}return n}
+const LLOF=x=>({read:LR,write:LW,ear:LE}[x]);
+function nextLv(x){const LL=LLOF(x);let i=1;while(i<LL.length-1&&(PS(x).best[i]||0)>=80)i++;return i}
+function earSet(){const dW=nextLv('write')>=LW.length-1&&(P.write.best[LW.length-1]||0)>=80,dE=nextLv('ear')>=LE.length-1&&(P.ear.best[LE.length-1]||0)>=80;
+  if(dW&&!dE)return 'ear';if(dE&&!dW)return 'write';return Math.floor(Date.parse(dkey()+'T12:00:00')/864e5)%2?'ear':'write'}
+function prCur(){const f=songFiles();if(USER.cur&&(!f.length||f.includes(USER.cur)))return USER.cur;
+  return f.find(n=>(P.songs[n]||0)<80)||S.lastPlayed||f[0]||''}
+function prDue(){const now=dkey();for(const n of USER.bench||[]){const t=Object.values(BEN).filter(x=>x.user===USER.name&&x.song===n).map(x=>x.day).sort().pop();
+    if(!t||Date.parse(now)-Date.parse(t)>=30*864e5)return n}return null}
+function prOld(){const cur=prCur(),l=Object.keys(P.songs).filter(n=>P.songs[n]>=80&&n!==cur).sort();
+  return l.length?l[Math.floor(Date.parse(dkey())/864e5)%l.length]:S.lastPlayed||''}
+const SCALES=[['C','C major',{}],['G','G major',{F:1}],['F','F major',{B:-1}],['A','A minor',{}]];
+const HANDN={R:'Right hand',L:'Left hand',B:'Both hands'};
+const scKey=(r,h,o)=>r+'-'+h+'-'+o;
+function prNextScale(){for(const o of [1,2])for(const [r] of SCALES)for(const h of ['R','L','B']){const k=scKey(r,h,o);if((P.scales[k]||0)<80)return k}return scKey('C','B',2)}
+const scName=k=>{const [r,h,o]=k.split('-');return SCALES.find(x=>x[0]===r)[1]+' · '+HANDN[h].toLowerCase()+' · '+o+' octave'+(o>1?'s':'')};
+function prSub(p){
+  if(p==='scales')return 'Next: '+scName(prNextScale());
+  if(p==='read'){const n=nextLv('read');return 'Learn to read · L'+n+' '+LR[n].t}
+  if(p==='ear'){const x=earSet(),n=nextLv(x);return (x==='ear'?'Listen and find':'Write notes')+' · L'+n+' '+LLOF(x)[n].t}
+  if(p==='piece'){const n=prCur();return n?songName(n)+(songLv(n)===5?' · left, right, then both':''):'Pick a song'}
+  if(p==='review'){const d=prDue();if(d)return '🎯 Benchmark due: '+songName(d);const o=prOld();return o?'Older song: '+songName(o):'Play any song you know'}}
+function prTodayCard(){
+  if(!USER.name)return '';
+  const T=prToday(),tot=Math.round(prDayMin(T.day)),st=prStreak();
+  let h=`<div class="today"><div class="tdh"><b>Today</b><span>${tot} min${T.len?' of '+T.len:''}${st?' · 🔥 '+st+' day'+(st>1?'s':''):''}</span></div>
+<div class="seg tdlen">${[20,40,60].map(v=>`<button data-len="${v}" class="${T.len==v?'on':''}">${v} min</button>`).join('')}</div>`;
+  if(!T.len)return h+'<p class="small">How much time do you have today? The plan fits the time.</p></div>';
+  const pl=PLAN[T.len];
+  for(const p of PARTS){if(!pl[p])continue;const m=prSec(p,T.day)/60,done=m>=pl[p];
+    h+=`<div class="tdrow${done?' done':''}"><span class="num">${done?'✓':'○'}</span><span class="tx"><b>${PNAME[p]}</b><small>${prSub(p)}</small></span><span class="r">${Math.floor(m)}/${pl[p]}</span><button class="${done?'':'pri'}" data-part="${p}">${done?'Again':'Start'}</button></div>`}
+  return h+`<div class="row"><button id="tdOff">+ I practised off the app</button><button data-go="cal">📅 Calendar</button></div></div>`}
+function prTodayBind(){
+  document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{store('today',{day:dkey(),len:+b.dataset.len});render()});
+  document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>prStart(b.dataset.part));
+  if($('tdOff'))$('tdOff').onclick=()=>{const v=parseFloat(prompt('Minutes you practised off the app today:','15'));
+    if(v>0&&v<600){prAdd('off',Math.round(v*60));const r=prRow('off');r.items.push({t:'Off the app',s:null});r.detail='added by hand';saveLog();prSync();render()}}}
+function prStart(p){
+  PR.part=p;PR.lastIn=Date.now();
+  if(p==='scales')return go('scales'),PR.part=p;
+  if(p==='read'){setSet('read');enter('learn');return setLevel(nextLv('read'))}
+  if(p==='ear'){const x=earSet();setSet(x);enter(x);return setLevel(nextLv(x))}
+  if(p==='piece'){const n=prCur();if(!n||!songFiles().includes(n)){go('songs');PR.part=p;return}
+    if(songLv(n)===5)return openHand(n);return playSong(n)}
+  if(p==='review'){const d=prDue();if(d&&songFiles().includes(d))return prBench(d);const o=prOld();if(o&&songFiles().includes(o))return playSong(o);go('songs');PR.part=p}}
+function openHand(n){
+  $('handBox').innerHTML=`<h2>${songName(n)}</h2><p class="small">Hands apart first: left hand, then right hand, then both. The app plays the other hand for you (faded notes).</p>
+<div class="list">${[['L','🫲 Left hand only'],['R','🫱 Right hand only'],['both','🙌 Both hands']].map(([k,t])=>`<button class="item${S.hand===k?' on':''}" data-h="${k}"><span class="tx"><b>${t}</b></span><span class="go">▶</span></button>`).join('')}</div>
+<div class="row"><button data-close="ovHand">Close</button></div>`;
+  open('ovHand');$('handBox').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.hand=b.dataset.h;saveS();close('ovHand');playSong(n)})}
+function prBench(n){APP.benchPrev={m:S.scMode,h:S.hand};S.scMode='tempo';S.hand='both';APP.bench=n;playSong(n)}
+function prClear(){if(APP.benchPrev){S.scMode=APP.benchPrev.m;S.hand=APP.benchPrev.h;APP.benchPrev=null;saveS()}APP.bench=null;APP.scale=null}
+// after every round / song: write what was done into today's log
+function prSummary(pct,partial,isSong){
+  if(!USER.name)return;let t;
+  if(G.mode==='scroll'){t=APP.scale?'Scale: '+scName(APP.scale):isSong?SC.title:'Play along '+SC.title;if(SC.tempo)t+=' · beat '+SC.bpm+' bpm'}
+  else t=(SETNAME[G.set]||'')+'L'+G.lv+' '+L[G.lv].t;
+  const r=prRow(prPart()||'other');(r.items=r.items||[]).push({t,s:partial?null:pct});
+  r.detail=r.items.map(x=>x.t+(x.s!=null?' '+x.s+'%':' (stopped)')).join('; ');prQ(r.id);
+  if(APP.scale&&!partial)P.scales[APP.scale]=Math.max(P.scales[APP.scale]||0,pct);
+  if(APP.bench&&isSong&&APP.song===APP.bench&&SC.tempo&&!partial){const ms=SC.st.ms,avg=ms.length?Math.round(ms.reduce((a,b)=>a+b,0)/ms.length):0,
+      id=USER.name+'|'+dkey()+'|'+APP.bench+'|'+Date.now();
+    BEN[id]={id,user:USER.name,day:dkey(),song:APP.bench,score:pct,avg_ms:avg,speed:SC.bpm};QUE.b.push(id);prToast('🎯 Benchmark saved: '+pct+'%')}
+  saveP();saveLog();prSync()}
+
+// ----- calendar -----
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function rCal(){
+  const today=dkey();APP.calM=APP.calM||today.slice(0,7);const [y,mo]=APP.calM.split('-').map(Number);
+  const by={};prRows().forEach(r=>{by[r.day]=(by[r.day]||0)+(+r.minutes||0)});
+  const tot=Object.values(by).reduce((a,b)=>a+b,0)/60,st=prStreak(),pc=Math.min(100,tot/3.5);
+  const first=new Date(y,mo-1,1),nd=new Date(y,mo,0).getDate(),pad=(first.getDay()+6)%7;
+  let h=scrTop('📅 Calendar')+`<div class="stats"><div><b>🔥 ${st}</b><small>days in a row</small></div><div><b>${tot.toFixed(1)} h</b><small>total practice</small></div><div><b>${Math.round(tot)} / 350 h</b><small>goal</small></div></div>
+<div class="goal"><i style="width:${pc}%"></i></div>
+<div class="calnav"><button id="cPrev">◀</button><b>${MON[mo-1]} ${y}</b><button id="cNext">▶</button></div><div class="calg">`+
+  ['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span class="h">${d}</span>`).join('')+'<span></span>'.repeat(pad);
+  for(let d=1;d<=nd;d++){const k=y+'-'+pad2(mo)+'-'+pad2(d),m=by[k]||0,c=m<1?'':m<20?'c1':m<40?'c2':'c3';
+    h+=`<button class="${c}${k===today?' td':''}${k===APP.calDay?' sel':''}" data-day="${k}">${d}${m>=1?`<small>${Math.round(m)}</small>`:''}</button>`}
+  h+=`</div><p class="small">Colour = minutes: <span class="lg"></span> 0 · <span class="lg c1"></span> under 20 · <span class="lg c2"></span> 20–40 · <span class="lg c3"></span> 40+ · ring = today. Day starts at 4 am.</p>`;
+  if(APP.calDay){const rs=prRows().filter(r=>r.day===APP.calDay&&r.minutes>0).sort((a,b)=>PARTS.indexOf(a.part)-PARTS.indexOf(b.part));
+    h+=`<div class="grp">${new Date(APP.calDay+'T12:00:00').toDateString()} · ${Math.round(prDayMin(APP.calDay))} min</div>`+
+      (rs.length?`<pre class="tip">${rs.map(r=>(PNAME[r.part]||r.part).padEnd(18)+String(Math.round(r.minutes)).padStart(3)+' min'+(r.detail?'\n  '+r.detail.split('; ').join('\n  '):'')).join('\n')}</pre>`:'<p class="sub">No practice on this day.</p>')}
+  const bs=Object.values(BEN).filter(x=>x.user===USER.name);
+  if(bs.length)h+=`<div class="row"><button data-go="bench">🎯 Benchmarks (${bs.length} ${bs.length>1?'tries':'try'})</button></div>`;
+  return h}
+BIND.cal=()=>{const mv=d=>{const [y,m]=APP.calM.split('-').map(Number),t=new Date(y,m-1+d,1);APP.calM=t.getFullYear()+'-'+pad2(t.getMonth()+1);render()};
+  $('cPrev').onclick=()=>mv(-1);$('cNext').onclick=()=>mv(1);
+  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{APP.calDay=APP.calDay===b.dataset.day?null:b.dataset.day;render()})};
+
+// ----- scales -----
+function scaleSong(k){
+  const [r,h,o]=k.split('-'),oc=+o,sc=SCALES.find(x=>x[0]===r),acc=sc[2],F=r==='F';
+  const run=st=>{const out=[];let li=LET.indexOf(r),ov=st;for(let i=0;i<oc*7+1;i++){const L=LET[li];out.push({L,o:ov,a:acc[L]||0});if(++li===7){li=0;ov++}}return out};
+  const so={C:4,G:4,F:4,A:4}[r],rh=run(so),lh=run(so-oc);
+  const fR=oc===1?(F?[1,2,3,4,1,2,3,4]:[1,2,3,1,2,3,4,5]):(F?[1,2,3,4,1,2,3,1,2,3,4,1,2,3,4]:[1,2,3,1,2,3,4,1,2,3,1,2,3,4,5]);
+  const fL=oc===1?[5,4,3,2,1,3,2,1]:[5,4,3,2,1,3,2,1,4,3,2,1,3,2,1];
+  const ud=a=>a.concat(a.slice(0,-1).reverse());
+  const P1=ud(h==='L'?lh:rh),F1=ud(h==='L'?fL:fR),P2=ud(lh),F2=ud(fL),N=P1.length,rest=N%4||4;
+  const notes=P1.map((n,i)=>{const c={n,real:n,dur:i===N-1?(rest===3?'h':rest===2?'h':'w'):'q',dot:i===N-1&&rest===2?false:false,label:nameN(n),fing:F1[i]};
+    if((i+1)%4===0||i===N-1)c.bar=1;if(h==='B'){c.wn=P2[i];c.wm=midiOf(P2[i]);c.wf=F2[i]}return c});
+  return {title:sc[1]+' · '+HANDN[h].toLowerCase()+(oc>1?' · 2 octaves':''),notes,view:h==='B'?'grand':h==='L'?'bass':'treble',tempo:60,bad:[]}}
+function startScale(k){prClear();APP.scale=k;APP.song=null;SC.song=scaleSong(k);enter('scales');startScroll('song')}
+function rScales(){
+  const t=S.scMode==='tempo',nx=prNextScale();
+  let h=scrTop('🎼 Scales','Every day. Right hand, then left hand, then both. One octave first, then two.')+
+`<div class="opts"><span class="seg">${[['wait','No rush'],['tempo','Play with the beat']].map(([k,n])=>`<button data-m="${k}" class="${(t?'tempo':'wait')===k?'on':''}">${n}</button>`).join('')}</span>
+${t?`<label>Speed <select id="aPct">${[50,60,75,90,100].map(v=>`<option value="${v}" ${S.tPct==v?'selected':''}>${v}%</option>`).join('')}</select></label>`:''}
+<span class="seg">${[1,2].map(o=>`<button data-oc="${o}" class="${S.scOct==o?'on':''}">${o} octave${o>1?'s':''}</button>`).join('')}</span></div>
+<button class="pri cont" data-scale="${nx}">▶ Next: ${scName(nx)}</button>`;
+  for(const [r,nm] of SCALES)h+=`<div class="grp">${nm}</div><div class="list">`+['R','L','B'].map(hd=>{const k=scKey(r,hd,S.scOct),b=P.scales[k];
+    return `<button class="item${b>=80?' done':''}${k===nx?' next':''}" data-scale="${k}"><span class="num">${b>=80?'✓':'♪'}</span><span class="tx"><b>${HANDN[hd]}</b><small>${b!=null?'Best '+b+'%':'Not played'}</small></span><span class="go">▶</span></button>`}).join('')+'</div>';
+  return h+'<p class="small">Both hands: play the two notes together. The app checks one of them, because it cannot hear two notes at once.</p><p class="small">Arpeggios and chord inversions come later (about month 8).</p>'}
+BIND.scales=()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.scMode=b.dataset.m;saveS();render()});
+  if($('aPct'))$('aPct').onchange=e=>{S.tPct=+e.target.value;saveS()};
+  document.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{S.scOct=+b.dataset.oc;saveS();render()});
+  document.querySelectorAll('[data-scale]').forEach(b=>b.onclick=()=>startScale(b.dataset.scale))};
+
+// ----- hands apart (two-hand songs): the other hand is faded and played by the app -----
+function prHands(){const ms=SC.notes.filter(x=>!x.rest).map(x=>midiOf(x.real));SC.handOn=false;
+  if(S.hand&&S.hand!=='both'&&SC.view==='grand'&&ms.some(m=>m<60)&&ms.some(m=>m>=60)){SC.handOn=true;
+    SC.notes.forEach(c=>{if(!c.rest&&(midiOf(c.real)<60)!==(S.hand==='L'))c.auto=1});SC.title+=S.hand==='L'?' · left hand':' · right hand'}}
+function prHandSeg(){return `<span class="seg" title="Two-hand songs (S5)">${[['L','Left'],['R','Right'],['both','Both hands']].map(([k,n])=>`<button data-hand="${k}" class="${S.hand===k?'on':''}">${n}</button>`).join('')}</span>`}
+
+// ----- benchmarks -----
+function benchChart(rows){if(rows.length<1)return '';const W=320,H=120,n=rows.length,x=i=>n<2?W/2:24+i*(W-48)/(n-1),y=v=>H-18-(v/100)*(H-34);
+  return `<svg class="bch" viewBox="0 0 ${W} ${H}"><line x1="20" x2="${W-10}" y1="${y(80)}" y2="${y(80)}" stroke="#2F9E5A" stroke-dasharray="4 4" opacity=".5"/><text x="2" y="${y(80)+4}" font-size="10" fill="#5C5850">80</text>
+<polyline fill="none" stroke="#3D6FE8" stroke-width="2.5" points="${rows.map((r,i)=>x(i)+','+y(r.score)).join(' ')}"/>
+${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.score)}" r="4" fill="#3D6FE8"/><text x="${x(i)}" y="${H-3}" font-size="10" text-anchor="middle" fill="#5C5850">${r.day.slice(5)}</text>`).join('')}</svg>`}
+function rBench(){
+  let h=scrTop('🎯 Benchmarks','Play the same songs every 30 days, with the beat. See how you grow.');
+  for(const n of USER.bench||[]){const rows=Object.values(BEN).filter(x=>x.user===USER.name&&x.song===n).sort((a,b)=>a.day<b.day?-1:1),last=rows[rows.length-1];
+    const due=!last||Date.parse(dkey())-Date.parse(last.day)>=30*864e5;
+    h+=`<div class="grp">${songLv(n)?'S'+songLv(n)+' · ':''}${songName(n)} ${due?'<span class="tag">due</span>':`<span class="tag ok">next: ${dAdd(last.day,30)}</span>`}</div><div class="panel">`+
+      (rows.length?benchChart(rows)+`<pre class="tip">${rows.map(r=>r.day+'  '+String(r.score).padStart(3)+'%  '+(r.avg_ms>0?'+':'')+r.avg_ms+' ms  '+r.speed+' bpm').join('\n')}</pre>`:'<p class="small">No tries yet.</p>')+
+      `<div class="row"><button class="pri" data-bplay="${n}">▶ Play now (with the beat)</button></div></div>`}
+  const f=songFiles();
+  h+=`<details class="adv"><summary>Change benchmark songs</summary><div class="panel">${f.length?f.map(n=>`<label class="set"><input type="checkbox" data-bset="${n}" ${USER.bench.includes(n)?'checked':''}> ${songLv(n)?'S'+songLv(n)+' · ':''}${songName(n)}</label>`).join(''):'<p class="small">Open "Play songs" once so the song list loads.</p>'}</div></details>
+<p class="small">ms = average early (−) or late (+). Audio recording comes later.</p>`;
+  return h}
+BIND.bench=()=>{document.querySelectorAll('[data-bplay]').forEach(b=>b.onclick=()=>{if(!songFiles().includes(b.dataset.bplay)){go('songs');return}prBench(b.dataset.bplay)});
+  document.querySelectorAll('[data-bset]').forEach(b=>b.onchange=()=>{const n=b.dataset.bset;USER.bench=b.checked?[...new Set([...USER.bench,n])]:USER.bench.filter(x=>x!==n);QUE.set=1;saveU()})};
+
+// ----- hooks into the old code -----
+{const h0=BIND.home;BIND.home=()=>{h0();prTodayBind()}}
+{const s0=BIND.songs;BIND.songs=()=>{s0();document.querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{S.hand=b.dataset.hand;saveS();render()})}}
+{const p0=playSong;playSong=n=>{if(!APP.bench||n!==APP.bench){if(APP.bench)prClear();APP.scale=null}if(PR.part==='piece'&&n){USER.cur=n;QUE.set=1;saveU()}return p0(n)}}
+
 // ---------- start ----------
 buildKeys();muteIcon();darkIcon();$('staff').addEventListener('pointerdown',wTap);
 if(PHONE){$('bFull').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){}};
   $('kbL').onclick=()=>kbMove(-1);$('kbR').onclick=()=>kbMove(1);setTimeout(()=>kbFocus(60,true),60);
   addEventListener('resize',()=>setTimeout(()=>kbFocus(G.q&&G.q.m||60,true),200))}
 G.lv=Math.min(P.unlocked,L.length-1);S.hello=1;saveS();go('home');
+setTimeout(()=>{if(!USER.name)openUser();else prSync()},300);
 </script>
 </body>
 </html>
